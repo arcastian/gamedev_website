@@ -1,0 +1,62 @@
+---
+import { Image } from 'astro:assets';
+import { contactLinks } from '../data/site';
+import { requireImage } from '../lib/images';
+---
+
+<footer class="site-footer">
+	<ul class="container links">
+		{
+			contactLinks.map(({ label, href, icon }) => {
+				const external = href.startsWith('http');
+				return (
+					<li>
+						<a
+							href={href}
+							aria-label={label}
+							title={label}
+							target={external ? '_blank' : undefined}
+							rel={external ? 'noopener noreferrer' : undefined}
+						>
+							<Image src={requireImage(icon)} alt="" width={28} height={28} densities={[1, 2, 3]} />
+						</a>
+					</li>
+				);
+			})
+		}
+	</ul>
+</footer>
+
+<style>
+	.site-footer {
+		padding-block: 3.5rem 2.5rem;
+	}
+
+	.links {
+		display: flex;
+		justify-content: center;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		margin: 0 auto;
+		list-style: none;
+	}
+
+	.links a {
+		display: block;
+		padding: 0.5rem;
+		border-radius: var(--radius);
+		opacity: 0.6;
+		transition: opacity 0.15s, transform 0.15s;
+	}
+
+	.links a:hover,
+	.links a:focus-visible {
+		opacity: 1;
+		transform: translateY(-2px);
+	}
+
+	.links img {
+		width: 28px;
+		height: 28px;
+	}
+</style>

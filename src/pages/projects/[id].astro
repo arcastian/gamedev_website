@@ -1,0 +1,222 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import ProjectMedia from '../../components/ProjectMedia.astro';
+import { getProjects } from '../../lib/projects';
+import { requireImage } from '../../lib/images';
+
+// One page per Markdown file in src/content/projects/
+export const getStaticPaths = (async () => {
+	const projects = await getProjects();
+	return projects.map((project) => ({ params: { id: project.id }, props: { project } }));
+}) satisfies GetStaticPaths;
+
+const { project } = Astro.props;
+const { title, youtube, itch, details } = project.data;
+const { Content } = await render(project);
+
+// First paragraph of the description, for search results and link previews
+const summary = project.body?.split(/\n\s*\n/)[0]?.replace(/\s+/g, ' ').trim();
+---
+
+<Layout title={title} description={summary}>
+	<article class="container">
+		<ProjectMedia id={project.id} title={title} youtube={youtube} />
+
+		<div class="title-row">
+			<h1 class="title">{title}</h1>
+			{
+				itch && (
+					<a class="play" href={itch} target="_blank" rel="noopener noreferrer">
+						<Image
+							src={requireImage('play_button')}
+							alt={`Play ${title} on itch.io`}
+							height={64}
+							densities={[1, 2]}
+						/>
+					</a>
+				)
+			}
+		</div>
+
+		<div class="columns">
+			<aside class="details">
+				<dl>
+					{
+						details.map(({ label, items }) => (
+							<div class="row" class:list={{ 'hide-on-phone': /^additional/i.test(label) }}>
+								<dt>{label}</dt>
+								{items.map((item) => (
+									<dd>{item}</dd>
+								))}
+							</div>
+						))
+					}
+				</dl>
+			</aside>
+
+			<div class="description">
+				<Content />
+			</div>
+		</div>
+	</article>
+</Layout>
+
+<style>
+	/*
+	 * Title on the left, Play button on the right.
+	 * The button is vertically centered on the title's last line,
+	 * so it still lines up when the title wraps onto two lines.
+	 */
+	.title-row {
+		--title-size: clamp(2rem, 5vw, 3rem);
+		--play-height: 64px;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 1rem 1.5rem;
+		margin-top: 2rem;
+	}
+
+	/* Shares the line with the button unless one word is too long for the space;
+	   then the button moves under the title */
+	.title {
+		flex: 1 1 10rem;
+		min-width: min-content;
+		font-size: var(--title-size);
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+	}
+
+	.columns {
+		display: grid;
+		grid-template-columns: minmax(13rem, 1fr) 2.4fr;
+		gap: 3rem;
+		margin-top: 2rem;
+	}
+
+	/* Details column */
+	dl {
+		margin: 0;
+	}
+
+	.row + .row {
+		margin-top: 1.1rem;
+	}
+
+	dt {
+		margin-bottom: 0.15rem;
+		font-family: var(--font-heading);
+		font-size: 0.9rem;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+	}
+
+	dd {
+		margin: 0;
+		color: var(--text-muted);
+		font-size: 0.98rem;
+		line-height: 1.5;
+	}
+
+	.play {
+		position: relative;
+		flex-shrink: 0;
+		/* centre within the last line (line height = 1.15 x font size) */
+		margin-bottom: calc((var(--title-size) * 1.15 - var(--play-height)) / 2);
+		border-radius: 10px;
+		opacity: 0.9;
+		transition: opacity 0.15s, transform 0.15s;
+	}
+
+	.play:hover,
+	.play:focus-visible {
+		opacity: 1;
+		transform: translateY(-2px);
+	}
+
+	.play img {
+		width: auto;
+		height: var(--play-height);
+	}
+
+	/* Description (rendered from Markdown) */
+	.description {
+		color: #cfcfd5;
+	}
+
+	.description :global(h2) {
+		margin: 2rem 0 0.75rem;
+		font-size: 1.1rem;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+		color: var(--text);
+	}
+
+	.description :global(h3) {
+		margin: 1.5rem 0 0.5rem;
+		font-size: 1rem;
+		color: var(--text);
+	}
+
+	.description :global(ul) {
+		margin: 0 0 1em;
+		padding-left: 1.2rem;
+	}
+
+	.description :global(li) {
+		margin-bottom: 0.6rem;
+		padding-left: 0.25rem;
+	}
+
+	.description :global(li::marker) {
+		color: var(--warm);
+	}
+
+	.description :global(a) {
+		color: var(--accent);
+	}
+
+	/* Tablets and phones: details above the description */
+	@media (max-width: 768px) {
+		.columns {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 2rem;
+		}
+
+		.details {
+			padding-bottom: 2rem;
+			border-bottom: 1px solid var(--border);
+		}
+
+		/* Details as a 2 x 2 grid; Additional software(s) is left out */
+		dl {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 1.25rem 1.5rem;
+		}
+
+		.row + .row {
+			margin-top: 0;
+		}
+
+		.hide-on-phone {
+			display: none;
+		}
+
+		.description :global(h2:first-child) {
+			margin-top: 0;
+		}
+	}
+
+	/* Phones: smaller Play button so it fits beside the title */
+	@media (max-width: 640px) {
+		.title-row {
+			--play-height: 32px;
+			column-gap: 1rem;
+		}
+	}
+</style>

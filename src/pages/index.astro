@@ -1,0 +1,209 @@
+---
+import { Image } from 'astro:assets';
+import Layout from '../layouts/Layout.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import { site } from '../data/site';
+import { getProjects } from '../lib/projects';
+import { requireImage } from '../lib/images';
+
+const projects = await getProjects();
+---
+
+<Layout>
+	<div class="container">
+		<section class="hero">
+			<Image
+				class="avatar"
+				src={requireImage('profile')}
+				alt={`Portrait of ${site.name}`}
+				width={160}
+				height={160}
+				densities={[1, 2, 3]}
+				loading="eager"
+			/>
+			<div>
+				<h1 class="hero-name">{site.name}</h1>
+				<p class="hero-subtitle">{site.subtitle}</p>
+			</div>
+		</section>
+
+		<section class="intro">
+			<p>
+				I was a kid when my mom introduced me to Sudoku which fascinated me. 10 minutes later I stood before her,
+				having created my own 6x6 Sudoku puzzle for her to solve. She was impressed, stating "Never in all her
+				years did she ever think of creating her own puzzle".
+			</p>
+			<p>
+				Years later, the same curiosity drives me. Never satisfied by simply experiencing what others have made.
+				Always asking how I could do it better. Every game I play, my mind dissects it, analyzes it trying to
+				uncover every secret it holds. And channel those discoveries into complex and engaging ideas.
+			</p>
+			<p>
+				When designing games, I find it isn't enough for players to just control a protagonist, the mechanics
+				should force them to think like one. Whether it is using a map to navigate the world or constantly worrying
+				about resources in a survival game, it's precisely these elements which create true engagement and
+				immersion.
+			</p>
+			<p>
+				I also gravitate towards making interconnected systems, which can be used for making complex puzzles while
+				simultaneously offering more player freedom. Combat can be fun on its own, but when coupled with a deep
+				enemy variety, intelligent AI, an impactful crafting system and weather dynamics, the fun can become ten
+				fold.
+			</p>
+		</section>
+
+		<section class="projects" aria-labelledby="project-index">
+			<div class="section-head">
+				<h2 id="project-index" class="section-title">Projects</h2>
+				<div class="filters" role="group" aria-label="Filter projects">
+					<button type="button" class="filter" data-filter="all" aria-pressed="true">All</button>
+					<button type="button" class="filter" data-filter="design" aria-pressed="false">Design</button>
+					<button type="button" class="filter" data-filter="development" aria-pressed="false">Development</button>
+				</div>
+			</div>
+			<ul class="grid">
+				{
+					projects.map((project, i) => (
+						<li
+							data-design={project.data.design ? '' : undefined}
+							data-development={project.data.development ? '' : undefined}
+						>
+							<ProjectCard project={project} eager={i < 2} />
+						</li>
+					))
+				}
+			</ul>
+		</section>
+	</div>
+</Layout>
+
+<script>
+	// Project filters: All shows everything; Design / Development show
+	// projects marked `design: true` / `development: true`.
+	const buttons = [...document.querySelectorAll<HTMLButtonElement>('.filter')];
+	const items = [...document.querySelectorAll<HTMLElement>('.grid > li')];
+
+	for (const button of buttons) {
+		button.addEventListener('click', () => {
+			const filter = button.dataset.filter!;
+			for (const b of buttons) b.setAttribute('aria-pressed', String(b === button));
+			for (const item of items) item.hidden = filter !== 'all' && !(filter in item.dataset);
+		});
+	}
+</script>
+
+<style>
+	/* Name and subtitle sit on the bottom edge of the photo */
+	.hero {
+		display: flex;
+		align-items: flex-end;
+		gap: 1.75rem;
+	}
+
+	.avatar {
+		flex-shrink: 0;
+		width: 160px;
+		height: 160px;
+		border-radius: 50%;
+	}
+
+	.hero-name {
+		font-size: clamp(2.4rem, 6vw, 3.5rem);
+		text-transform: uppercase;
+	}
+
+	.hero-subtitle {
+		margin: 0.35rem 0 0;
+		color: var(--warm);
+		font-size: clamp(1.2rem, 2.6vw, 1.5rem);
+		font-weight: 300;
+		line-height: 1.2;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+
+	.intro {
+		margin-top: 2.5rem;
+		color: #cfcfd5;
+	}
+
+	.projects {
+		margin-top: 3.5rem;
+	}
+
+	/* Heading on the left, filters on the right, line underneath */
+	.section-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 0.75rem 1.5rem;
+		padding-bottom: 0.75rem;
+		border-bottom: 1px solid var(--border);
+	}
+
+	.section-title {
+		font-size: 1.35rem;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+
+	.filters {
+		display: flex;
+		gap: 0.35rem;
+	}
+
+	.filter {
+		padding: 0.3rem 0.75rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: none;
+		color: var(--text-muted);
+		font-size: 0.9rem;
+		cursor: pointer;
+		transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+	}
+
+	.filter:hover {
+		color: var(--text);
+		background: var(--surface);
+	}
+
+	.filter[aria-pressed='true'] {
+		color: var(--accent);
+		border-color: var(--accent);
+		background: var(--surface);
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1.5rem;
+		margin: 1.75rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* Phones: photo above the name, one project per row */
+	@media (max-width: 640px) {
+		.hero {
+			flex-direction: column;
+			align-items: center;
+			text-align: center;
+			gap: 1.25rem;
+		}
+
+		.avatar {
+			width: 128px;
+			height: 128px;
+		}
+
+		.intro {
+			margin-top: 2rem;
+		}
+
+		.grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>

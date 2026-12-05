@@ -1,0 +1,218 @@
+---
+// The 16:9 media frame at the top of a project page:
+// - YouTube link -> video (muted autoplay on desktop, tap to play elsewhere)
+// - no link, numbered images [id]_1, [id]_2... -> image gallery
+// - neither -> the thumbnail
+import { Image } from 'astro:assets';
+import { getGallery, getThumbnail } from '../lib/images';
+import { getYouTubeId } from '../lib/projects';
+
+interface Props {
+	id: string;
+	title: string;
+	youtube?: string;
+}
+
+const { id, title, youtube } = Astro.props;
+const videoId = getYouTubeId(youtube);
+const thumb = getThumbnail(id);
+const gallery = videoId ? [] : getGallery(id);
+const sizes = '(min-width: 1080px) 1000px, calc(100vw - 2.5rem)';
+const widths = [640, 1000, 1500, 1920];
+---
+
+{
+	videoId ? (
+		<div class="frame video" data-youtube={videoId} data-title={title}>
+			<button class="facade" type="button" aria-label={`Play video: ${title}`}>
+				{thumb ? (
+					<Image src={thumb} alt="" widths={widths} sizes={sizes} loading="eager" />
+				) : (
+					<img src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`} alt="" width="480" height="360" />
+				)}
+				<span class="play-icon" aria-hidden="true">
+					<svg viewBox="0 0 68 48" width="68" height="48">
+						<rect width="68" height="48" rx="12" fill="rgb(0 0 0 / 0.65)" />
+						<path d="M27 15 47 24 27 33Z" fill="#fff" />
+					</svg>
+				</span>
+			</button>
+		</div>
+	) : gallery.length > 1 ? (
+		<div class="gallery" data-gallery>
+			<div class="frame track" tabindex="0" aria-label={`${title} images`}>
+				{gallery.map((img, i) => (
+					<div class="slide">
+						<Image
+							src={img}
+							alt={`${title} image ${i + 1}`}
+							widths={widths}
+							sizes={sizes}
+							loading={i === 0 ? 'eager' : 'lazy'}
+						/>
+					</div>
+				))}
+			</div>
+			<div class="thumbs">
+				{gallery.map((img, i) => (
+					<button type="button" class="thumb-btn" aria-label={`Show image ${i + 1}`} aria-current={i === 0 ? 'true' : undefined}>
+						<Image src={img} alt="" width={160} densities={[1, 2]} />
+					</button>
+				))}
+			</div>
+		</div>
+	) : gallery.length === 1 || thumb ? (
+		<div class="frame">
+			<Image src={gallery[0] ?? thumb!} alt={title} widths={widths} sizes={sizes} loading="eager" />
+		</div>
+	) : null
+}
+
+<script>
+	// ---- Video ----
+	const autoplay =
+		window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1024px)').matches &&
+		!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+	for (const frame of document.querySelectorAll<HTMLElement>('[data-youtube]')) {
+		const load = (muted: boolean) => {
+			const iframe = document.createElement('iframe');
+			const params = new URLSearchParams({ autoplay: '1', mute: muted ? '1' : '0', playsinline: '1', rel: '0' });
+			iframe.src = `https://www.youtube-nocookie.com/embed/${frame.dataset.youtube}?${params}`;
+			iframe.title = frame.dataset.title ?? 'Video';
+			iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+			iframe.allowFullscreen = true;
+			frame.replaceChildren(iframe);
+		};
+		frame.querySelector('.facade')?.addEventListener('click', () => load(false), { once: true });
+		if (autoplay) load(true);
+	}
+
+	// ---- Gallery ----
+	for (const gallery of document.querySelectorAll<HTMLElement>('[data-gallery]')) {
+		const track = gallery.querySelector<HTMLElement>('.track')!;
+		const buttons = [...gallery.querySelectorAll<HTMLButtonElement>('.thumb-btn')];
+
+		buttons.forEach((btn, i) =>
+			btn.addEventListener('click', () => track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' })),
+		);
+
+		let ticking = false;
+		track.addEventListener('scroll', () => {
+			if (ticking) return;
+			ticking = true;
+			requestAnimationFrame(() => {
+				const current = Math.round(track.scrollLeft / track.clientWidth);
+				buttons.forEach((b, i) => b.toggleAttribute('aria-current', i === current));
+				ticking = false;
+			});
+		});
+	}
+</script>
+
+<style>
+	.frame {
+		position: relative;
+		aspect-ratio: 16 / 9;
+		overflow: hidden;
+		border-radius: var(--radius);
+		background: #000;
+	}
+
+	.frame > :global(img),
+	.slide :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+	}
+
+	/* Video */
+	.video :global(iframe) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		border: 0;
+	}
+
+	.facade {
+		position: absolute;
+		inset: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+	}
+
+	.facade :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.play-icon {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		transition: transform 0.15s;
+	}
+
+	.facade:hover .play-icon,
+	.facade:focus-visible .play-icon {
+		transform: scale(1.1);
+	}
+
+	/* Gallery */
+	.track {
+		display: flex;
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+	}
+
+	.track::-webkit-scrollbar {
+		display: none;
+	}
+
+	.slide {
+		flex: 0 0 100%;
+		scroll-snap-align: start;
+	}
+
+	.thumbs {
+		display: flex;
+		gap: 0.5rem;
+		margin-top: 0.6rem;
+		overflow-x: auto;
+	}
+
+	.thumb-btn {
+		flex: 0 0 auto;
+		width: 6.5rem;
+		aspect-ratio: 16 / 9;
+		padding: 0;
+		overflow: hidden;
+		border: 2px solid transparent;
+		border-radius: 4px;
+		background: #000;
+		opacity: 0.55;
+		cursor: pointer;
+		transition: opacity 0.15s, border-color 0.15s;
+	}
+
+	.thumb-btn :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.thumb-btn:hover {
+		opacity: 0.85;
+	}
+
+	.thumb-btn[aria-current] {
+		opacity: 1;
+		border-color: var(--accent);
+	}
+</style>

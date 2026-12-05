@@ -1,0 +1,91 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import { getThumbnail } from '../lib/images';
+
+interface Props {
+	project: CollectionEntry<'projects'>;
+	/** Load the image right away (for cards visible without scrolling). */
+	eager?: boolean;
+}
+
+const { project, eager = false } = Astro.props;
+const thumb = getThumbnail(project.id);
+---
+
+<a class="card" href={`/projects/${project.id}`}>
+	<div class="thumb">
+		{
+			thumb && (
+				<Image
+					src={thumb}
+					alt=""
+					widths={[480, 720, 960]}
+					sizes="(min-width: 700px) 490px, calc(100vw - 2.5rem)"
+					loading={eager ? 'eager' : 'lazy'}
+				/>
+			)
+		}
+	</div>
+	<p class="caption">
+		<span class="title">{project.data.title}</span>
+		<span class="sep" aria-hidden="true">|</span>
+		<span class="engine">{project.data.engine}</span>
+	</p>
+</a>
+
+<style>
+	.card {
+		display: block;
+		overflow: hidden;
+		border-radius: var(--radius);
+		background: var(--surface);
+		text-decoration: none;
+		transition: background-color 0.2s, transform 0.2s;
+	}
+
+	.card:hover {
+		background: var(--surface-hover);
+		transform: translateY(-3px);
+	}
+
+	.thumb {
+		aspect-ratio: 16 / 9;
+		background: #000;
+	}
+
+	.thumb img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: opacity 0.2s;
+	}
+
+	.card:hover .thumb img {
+		opacity: 0.9;
+	}
+
+	.caption {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin: 0;
+		padding: 0.8rem 1rem 0.9rem;
+	}
+
+	.title {
+		font-family: var(--font-heading);
+		font-size: 1.05rem;
+		text-transform: uppercase;
+	}
+
+	.sep {
+		color: var(--text-muted);
+	}
+
+	.engine {
+		color: var(--text-muted);
+		font-size: 0.95rem;
+	}
+</style>
