@@ -3,6 +3,9 @@ import { defineConfig, fontProviders } from 'astro/config';
 
 // https://astro.build/config
 export default defineConfig({
+	// GitHub Pages: served from https://arcastian.github.io/gamedev_website/
+	site: 'https://arcastian.github.io',
+	base: '/gamedev_website',
 	fonts: [
 		{
 			// Headings, name, labels

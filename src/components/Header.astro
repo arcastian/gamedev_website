@@ -1,21 +1,22 @@
 ---
 import { site } from '../data/site';
 import { getProjects } from '../lib/projects';
+import { url, stripBase } from '../lib/url';
 
 const projects = await getProjects();
-const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const path = stripBase(Astro.url.pathname).replace(/\/$/, '') || '/';
 const isHome = path === '/';
 const inProjects = path.startsWith('/projects/');
 ---
 
 <header class="site-header">
 	<div class="container bar">
-		<a class="name" href="/">{site.name}</a>
+		<a class="name" href={url('/')}>{site.name}</a>
 
 		<nav aria-label="Main">
 			<ul class="nav">
 				<li>
-					<a class="nav-link" class:list={{ active: isHome }} href="/" aria-current={isHome ? 'page' : undefined}>
+					<a class="nav-link" class:list={{ active: isHome }} href={url('/')} aria-current={isHome ? 'page' : undefined}>
 						Home
 					</a>
 				</li>
@@ -35,8 +36,8 @@ const inProjects = path.startsWith('/projects/');
 					<ul class="menu" id="projects-menu" hidden>
 						{
 							projects.map((p) => {
-								const href = `/projects/${p.id}`;
-								const current = path === href;
+								const current = path === `/projects/${p.id}`;
+								const href = url(`/projects/${p.id}`);
 								return (
 									<li>
 										<a href={href} class:list={{ current }} aria-current={current ? 'page' : undefined}>

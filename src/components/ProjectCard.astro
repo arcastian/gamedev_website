@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 import { getThumbnail } from '../lib/images';
+import { url } from '../lib/url';
 
 interface Props {
 	project: CollectionEntry<'projects'>;
@@ -13,7 +14,7 @@ const { project, eager = false } = Astro.props;
 const thumb = getThumbnail(project.id);
 ---
 
-<a class="card" href={`/projects/${project.id}`}>
+<a class="card" href={url(`/projects/${project.id}`)}>
 	<div class="thumb">
 		{
 			thumb && (
