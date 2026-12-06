@@ -1,7 +1,8 @@
 ---
 title: "Zelix"
-order: 2
+order: 3
 engine: "Unity"
+studio: "INDIE"
 design: true
 development: true
 youtube: "https://youtu.be/eL9blSNsALk"

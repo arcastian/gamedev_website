@@ -74,14 +74,49 @@ const widths = [640, 1000, 1500, 1920];
 		window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1024px)').matches &&
 		!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+	// Starting volume (0-100). Muted autoplay stays muted; this is the level
+	// the video plays at when it is unmuted or started with a click.
+	const VOLUME = 50;
+	const YT_ORIGIN = 'https://www.youtube-nocookie.com';
+
 	for (const frame of document.querySelectorAll<HTMLElement>('[data-youtube]')) {
 		const load = (muted: boolean) => {
 			const iframe = document.createElement('iframe');
-			const params = new URLSearchParams({ autoplay: '1', mute: muted ? '1' : '0', playsinline: '1', rel: '0' });
-			iframe.src = `https://www.youtube-nocookie.com/embed/${frame.dataset.youtube}?${params}`;
+			const params = new URLSearchParams({
+				autoplay: '1',
+				mute: muted ? '1' : '0',
+				playsinline: '1',
+				rel: '0',
+				// lets this page send the player commands (used to set the volume)
+				enablejsapi: '1',
+				origin: location.origin,
+			});
+			iframe.src = `${YT_ORIGIN}/embed/${frame.dataset.youtube}?${params}`;
 			iframe.title = frame.dataset.title ?? 'Video';
 			iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
 			iframe.allowFullscreen = true;
+
+			const send = (msg: object) => iframe.contentWindow?.postMessage(JSON.stringify(msg), YT_ORIGIN);
+
+			// Once the player reports it is ready, set the volume (once)
+			const onMessage = (e: MessageEvent) => {
+				if (e.source !== iframe.contentWindow || e.origin !== YT_ORIGIN) return;
+				let data: { event?: string } | undefined;
+				try {
+					data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+				} catch {
+					return;
+				}
+				if (data?.event === 'onReady' || data?.event === 'initialDelivery') {
+					send({ event: 'command', func: 'setVolume', args: [VOLUME] });
+					window.removeEventListener('message', onMessage);
+				}
+			};
+			window.addEventListener('message', onMessage);
+
+			// Ask the player to start talking to this page
+			iframe.addEventListener('load', () => send({ event: 'listening', id: frame.dataset.youtube }));
+
 			frame.replaceChildren(iframe);
 		};
 		frame.querySelector('.facade')?.addEventListener('click', () => load(false), { once: true });

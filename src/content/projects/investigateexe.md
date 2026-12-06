@@ -2,6 +2,7 @@
 title: "Investigate.exe"
 order: 1
 engine: "Unity"
+studio: "INDIE"
 design: true
 development: true
 youtube: "https://youtu.be/XDY3ajWWIrY"
@@ -9,7 +10,7 @@ itch: "https://arcastian.itch.io/investigateexe"
 details:
   - label: "Design"
     items:
-      - "Game & System design"
+      - "Game & Systems design"
       - "Narrative design"
   - label: "Development"
     items:

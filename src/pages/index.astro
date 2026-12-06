@@ -7,6 +7,17 @@ import { getProjects } from '../lib/projects';
 import { requireImage } from '../lib/images';
 
 const projects = await getProjects();
+
+const isIndie = (studio: string) => studio.trim().toUpperCase() === 'INDIE';
+
+// Home page filters, in button order. Each one names the data-* flag a card needs to show.
+const filters = [
+	{ id: 'all', label: 'All' },
+	{ id: 'design', label: 'Design' },
+	{ id: 'development', label: 'Development' },
+	{ id: 'studio', label: 'Studio' },
+	{ id: 'indie', label: 'Indie' },
+];
 ---
 
 <Layout>
@@ -55,16 +66,31 @@ const projects = await getProjects();
 		<section class="projects" aria-labelledby="project-index">
 			<div class="section-head">
 				<h2 id="project-index" class="section-title">Projects</h2>
-				<div class="filters" role="group" aria-label="Filter projects">
-					<button type="button" class="filter" data-filter="all" aria-pressed="true">All</button>
-					<button type="button" class="filter" data-filter="design" aria-pressed="false">Design</button>
-					<button type="button" class="filter" data-filter="development" aria-pressed="false">Development</button>
+				<div class="filter-box" data-filter-box>
+					<!-- Phones only: opens the filter list as a dropdown -->
+					<button type="button" class="filter-toggle" aria-expanded="false" aria-controls="project-filters">
+						<span>Filter: <span class="filter-current">All</span></span>
+						<svg class="chevron" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+							<path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+						</svg>
+					</button>
+					<div class="filters" id="project-filters" role="group" aria-label="Filter projects">
+						{
+							filters.map((f, i) => (
+								<button type="button" class="filter" data-filter={f.id} aria-pressed={String(i === 0)}>
+									{f.label}
+								</button>
+							))
+						}
+					</div>
 				</div>
 			</div>
 			<ul class="grid">
 				{
 					projects.map((project, i) => (
 						<li
+							data-studio={isIndie(project.data.studio) ? undefined : ''}
+							data-indie={isIndie(project.data.studio) ? '' : undefined}
 							data-design={project.data.design ? '' : undefined}
 							data-development={project.data.development ? '' : undefined}
 						>
@@ -78,18 +104,47 @@ const projects = await getProjects();
 </Layout>
 
 <script>
-	// Project filters: All shows everything; Design / Development show
-	// projects marked `design: true` / `development: true`.
-	const buttons = [...document.querySelectorAll<HTMLButtonElement>('.filter')];
+	// Project filters: All shows everything; every other filter shows the cards
+	// that carry its data-* flag (data-design, data-development, data-studio, data-indie).
+	// On desktop the buttons sit in a row; on phones the same buttons live in a
+	// dropdown opened by the "Filter" toggle.
+	const box = document.querySelector<HTMLElement>('[data-filter-box]')!;
+	const toggle = box.querySelector<HTMLButtonElement>('.filter-toggle')!;
+	const current = box.querySelector<HTMLElement>('.filter-current')!;
+	const buttons = [...box.querySelectorAll<HTMLButtonElement>('.filter')];
 	const items = [...document.querySelectorAll<HTMLElement>('.grid > li')];
+
+	const setOpen = (open: boolean) => toggle.setAttribute('aria-expanded', String(open));
+	const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
 
 	for (const button of buttons) {
 		button.addEventListener('click', () => {
 			const filter = button.dataset.filter!;
 			for (const b of buttons) b.setAttribute('aria-pressed', String(b === button));
 			for (const item of items) item.hidden = filter !== 'all' && !(filter in item.dataset);
+			current.textContent = button.textContent!.trim();
+			if (isOpen()) {
+				setOpen(false);
+				toggle.focus();
+			}
 		});
 	}
+
+	toggle.addEventListener('click', () => setOpen(!isOpen()));
+
+	// Close when clicking outside, pressing Esc, or tabbing away
+	document.addEventListener('click', (e) => {
+		if (!box.contains(e.target as Node)) setOpen(false);
+	});
+	box.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape' && isOpen()) {
+			setOpen(false);
+			toggle.focus();
+		}
+	});
+	box.addEventListener('focusout', (e) => {
+		if (!box.contains(e.relatedTarget as Node | null)) setOpen(false);
+	});
 </script>
 
 <style>
@@ -175,6 +230,11 @@ const projects = await getProjects();
 		background: var(--surface);
 	}
 
+	/* Desktop: no toggle, the buttons are always visible */
+	.filter-toggle {
+		display: none;
+	}
+
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -204,6 +264,83 @@ const projects = await getProjects();
 
 		.grid {
 			grid-template-columns: minmax(0, 1fr);
+		}
+
+		/* Filters become a "Filter: All ▾" dropdown on the right of the heading */
+		.section-head {
+			flex-wrap: nowrap;
+			align-items: center;
+		}
+
+		.filter-box {
+			position: relative;
+		}
+
+		.filter-toggle {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.4rem;
+			padding: 0.4rem 0.75rem;
+			border: 1px solid var(--border);
+			border-radius: var(--radius);
+			background: none;
+			color: var(--text-muted);
+			font-size: 0.9rem;
+			cursor: pointer;
+		}
+
+		.filter-current {
+			color: var(--accent);
+		}
+
+		.filter-toggle[aria-expanded='true'] {
+			color: var(--text);
+			background: var(--surface);
+		}
+
+		.chevron {
+			transition: transform 0.15s;
+		}
+
+		.filter-toggle[aria-expanded='true'] .chevron {
+			transform: rotate(180deg);
+		}
+
+		.filters {
+			position: absolute;
+			top: calc(100% + 0.5rem);
+			right: 0;
+			z-index: 10;
+			flex-direction: column;
+			gap: 0;
+			min-width: 12rem;
+			padding: 0.4rem;
+			background: var(--surface);
+			border: 1px solid var(--border);
+			border-radius: var(--radius);
+			box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+		}
+
+		.filter-toggle[aria-expanded='false'] + .filters {
+			display: none;
+		}
+
+		.filter {
+			padding: 0.75rem 0.8rem;
+			border: 0;
+			border-radius: 4px;
+			color: var(--text);
+			font-size: 0.95rem;
+			text-align: left;
+		}
+
+		.filter:hover {
+			background: var(--surface-hover);
+		}
+
+		.filter[aria-pressed='true'] {
+			color: var(--accent);
+			background: none;
 		}
 	}
 </style>

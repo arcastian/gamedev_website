@@ -1,7 +1,8 @@
 ---
 title: "Wizardry and Valor"
-order: 6
+order: 8
 engine: "Godot"
+studio: "INDIE"
 design: true
 development: true
 youtube: "https://youtu.be/OZcSPAn48RY"

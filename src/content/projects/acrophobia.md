@@ -1,7 +1,8 @@
 ---
 title: "Acrophobia"
-order: 5
+order: 6
 engine: "Unity"
+studio: "MAGES STUDIO"
 design: false
 development: true
 youtube: "https://youtu.be/Sn8XvVYVUY0"

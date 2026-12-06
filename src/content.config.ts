@@ -11,9 +11,11 @@ const projects = defineCollection({
 		title: z.string(),
 		/** Position in the grid and the Projects menu (lowest first). */
 		order: z.number(),
-		/** Shown on the grid card next to the title. */
+		/** Engine column (also listed in the details). */
 		engine: z.string(),
-		/** Which home page filters show this project (green cells in the sheet). */
+		/** Studio column: the studio's name, or "INDIE". Shown on the grid card next to the title; sets the Studio / Indie filters. */
+		studio: z.string(),
+		/** Design tag / Development tag columns (1 = yes): the Design / Development filters. */
 		design: z.boolean().default(false),
 		development: z.boolean().default(false),
 		youtube: z.url().optional(),

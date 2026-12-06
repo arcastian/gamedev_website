@@ -14,8 +14,17 @@ export const getStaticPaths = (async () => {
 }) satisfies GetStaticPaths;
 
 const { project } = Astro.props;
-const { title, youtube, itch, details } = project.data;
+const { title, youtube, itch } = project.data;
 const { Content } = await render(project);
+
+// Design and Development always head the details list; an empty one shows "-"
+const always = ['Design', 'Development'];
+const details = [
+	...always.map(
+		(label) => project.data.details.find((d) => d.label === label) ?? { label, items: ['-'] },
+	),
+	...project.data.details.filter((d) => !always.includes(d.label)),
+];
 
 // First paragraph of the description, for search results and link previews
 const summary = project.body?.split(/\n\s*\n/)[0]?.replace(/\s+/g, ' ').trim();
@@ -66,7 +75,8 @@ const summary = project.body?.split(/\n\s*\n/)[0]?.replace(/\s+/g, ' ').trim();
 
 <style>
 	/*
-	 * Title on the left, Play button on the right.
+	 * Title on the left, Play button on the right, with a line underneath
+	 * (same as the line under PROJECTS on the home page).
 	 * The button is vertically centered on the title's last line,
 	 * so it still lines up when the title wraps onto two lines.
 	 */
@@ -79,6 +89,8 @@ const summary = project.body?.split(/\n\s*\n/)[0]?.replace(/\s+/g, ' ').trim();
 		justify-content: space-between;
 		gap: 1rem 1.5rem;
 		margin-top: 2rem;
+		padding-bottom: 1.25rem;
+		border-bottom: 1px solid var(--border);
 	}
 
 	/* Shares the line with the button unless one word is too long for the space;
@@ -108,9 +120,9 @@ const summary = project.body?.split(/\n\s*\n/)[0]?.replace(/\s+/g, ' ').trim();
 	}
 
 	dt {
-		margin-bottom: 0.15rem;
+		margin-bottom: 0.25rem;
 		font-family: var(--font-heading);
-		font-size: 0.9rem;
+		font-size: 1.1rem;
 		letter-spacing: 0.05em;
 		text-transform: uppercase;
 	}
@@ -127,15 +139,43 @@ const summary = project.body?.split(/\n\s*\n/)[0]?.replace(/\s+/g, ' ').trim();
 		flex-shrink: 0;
 		/* centre within the last line (line height = 1.15 x font size) */
 		margin-bottom: calc((var(--title-size) * 1.15 - var(--play-height)) / 2);
-		border-radius: 10px;
-		opacity: 0.9;
-		transition: opacity 0.15s, transform 0.15s;
+		transition: transform 0.15s;
+		/*
+		 * A quick shake every 8 seconds to catch the eye.
+		 * Uses the separate rotate property so the hover transform still works.
+		 */
+		animation: play-shake 8s ease-in-out 1.5s infinite;
+	}
+
+	.play img {
+		display: block;
 	}
 
 	.play:hover,
 	.play:focus-visible {
-		opacity: 1;
-		transform: translateY(-2px);
+		transform: translateY(-2px) scale(1.03);
+	}
+
+	@keyframes play-shake {
+		0% {
+			rotate: 0deg;
+		}
+		1.5% {
+			rotate: -4deg;
+		}
+		3% {
+			rotate: 4deg;
+		}
+		4.5% {
+			rotate: -3deg;
+		}
+		6% {
+			rotate: 2deg;
+		}
+		7.5%,
+		100% {
+			rotate: 0deg;
+		}
 	}
 
 	.play img {
@@ -212,11 +252,22 @@ const summary = project.body?.split(/\n\s*\n/)[0]?.replace(/\s+/g, ' ').trim();
 		}
 	}
 
-	/* Phones: smaller Play button so it fits beside the title */
+	/* Phones: title and Play button stacked and centred */
 	@media (max-width: 640px) {
 		.title-row {
-			--play-height: 32px;
-			column-gap: 1rem;
+			--play-height: 48px;
+			flex-direction: column;
+			align-items: center;
+			text-align: center;
+		}
+
+		.title {
+			flex: none;
+			min-width: 0;
+		}
+
+		.play {
+			margin-bottom: 0;
 		}
 	}
 </style>

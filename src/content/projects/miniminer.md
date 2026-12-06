@@ -1,7 +1,8 @@
 ---
 title: "Mini Miner"
-order: 3
+order: 4
 engine: "Unity"
+studio: "UPSURGE"
 design: true
 development: true
 youtube: "https://youtu.be/BtsjIxLXlK0"
